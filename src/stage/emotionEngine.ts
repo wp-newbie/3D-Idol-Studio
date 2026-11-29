@@ -361,8 +361,8 @@ export class VrmEmotionEngine {
             targets.blush = 0.3 * k;
             break;
           case 'Pouty':
-            targets.angry = (isSpeaking ? 0.42 : 0.12) * k;
-            targets.sad = 0.24 * k;
+            targets.angry = (isSpeaking ? 0.22 : 0.05) * k;
+            targets.sad = 0.14 * k;
             targets.blush = 0.45 * k;
             break;
           case 'Amused':

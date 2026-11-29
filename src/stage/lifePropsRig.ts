@@ -1483,15 +1483,16 @@ function buildHobbyDiorama(hobby: ActiveHobbyScene): {
     const bubbleMat = new THREE.MeshStandardMaterial({
       color: '#e0f2fe',
       emissive: '#fbcfe8',
-      emissiveIntensity: 0.35,
+      emissiveIntensity: 0.15,
       transparent: true,
-      opacity: 0.58,
-      roughness: 0.05,
-      metalness: 0.2,
+      opacity: 0.25,
+      roughness: 0.1,
+      metalness: 0.1,
+      depthWrite: false,
     });
-    for (let i = 0; i < 8; i++) {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.025 + (i % 3) * 0.012, 12, 10), bubbleMat);
-      b.position.set(-0.48 + i * 0.14, 1.48 + (i % 3) * 0.14, 0.32 + (i % 2) * 0.16);
+    for (let i = 0; i < 6; i++) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.009 + (i % 3) * 0.003, 10, 8), bubbleMat);
+      b.position.set(-0.35 + i * 0.14, 1.42 + (i % 3) * 0.08, 0.22 + (i % 2) * 0.12);
       b.userData.baseY = b.position.y;
       b.userData.phase = i * 1.15;
       root.add(b);

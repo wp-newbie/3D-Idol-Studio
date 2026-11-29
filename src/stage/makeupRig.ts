@@ -13,37 +13,37 @@ export type { BeautyMarkKind, MakeupArchetype };
 export const CANONICAL_MAKEUP_PRESETS: Record<MakeupArchetype, AiMakeupConfig> = {
   gothic_diva: {
     styleId: 'gothic_diva',
-    label: 'Crimson Nocturne Gothic (Miku)',
-    eyelinerColorHex: '#08080f',
+    label: 'Gothic Nocturne Diva',
+    eyelinerColorHex: '#1f1b26',
     eyelinerStyle: 'dramatic_gothic',
-    eyeshadowColorHex: '#881337',
-    eyeshadowIntensity: 0.58,
+    eyeshadowColorHex: '#701a35',
+    eyeshadowIntensity: 0.22,
     blushColorHex: '#be123c',
-    blushIntensity: 0.45,
+    blushIntensity: 0.35,
     blushStyle: 'under_eye_tsundere',
     lipColorHex: '#9f1239',
     lipFinish: 'gradient_tint',
-    lipIntensity: 0.72,
+    lipIntensity: 0.65,
     beautyMark: 'heart_under_eye',
     beautyMarkColorHex: '#9f1239',
-    reason: 'Theatrical gothic idol with dramatic winged liner, crimson smoky shadow, heart beauty mark & berry lips.',
+    reason: 'Theatrical gothic idol with refined winged liner, soft wine shadow, heart beauty mark & berry lips.',
   },
   natural_idol: {
     styleId: 'natural_idol',
-    label: 'Soft Tsundere Idol (Yoshiko)',
+    label: 'Soft Natural Idol (Miku & Yoshiko)',
     eyelinerColorHex: '#291f24',
-    eyelinerStyle: 'subtle',
-    eyeshadowColorHex: '#fecdd3',
-    eyeshadowIntensity: 0.28,
+    eyelinerStyle: 'none',
+    eyeshadowColorHex: '#ffffff',
+    eyeshadowIntensity: 0.0,
     blushColorHex: '#fb7185',
-    blushIntensity: 0.52,
+    blushIntensity: 0.40,
     blushStyle: 'under_eye_tsundere',
     lipColorHex: '#f43f5e',
     lipFinish: 'natural',
-    lipIntensity: 0.45,
+    lipIntensity: 0.35,
     beautyMark: 'none',
     beautyMarkColorHex: '#18181b',
-    reason: 'Delicate natural idol look with soft brown tightline, peach tsundere cheek flush & coral tint.',
+    reason: 'Fresh, clean anime idol face with soft peach tsundere cheek flush, coral lip tint, and 100% natural crisp eyelashes & brows.',
   },
   jrock_stoic: {
     styleId: 'jrock_stoic',
@@ -169,8 +169,13 @@ export function getDefaultMakeupForCharacter(
     return { ...CANONICAL_MAKEUP_PRESETS.jrock_stoic };
   }
 
-  // 3. Gothic / Vampire / Crimson Nocturne Virtual Diva (Hatsune Miku)
-  if (/gothic|vampire|crimson|nocturne|nocturnal|dark_diva|miku\b/.test(hay)) {
+  // 3. Hatsune Miku: Clean, vibrant, natural digital idol face (zero harsh black eyeliner or dark eye stains!)
+  if (/miku\b/.test(hay)) {
+    return { ...CANONICAL_MAKEUP_PRESETS.natural_idol };
+  }
+
+  // 4. Gothic / Vampire / Crimson Nocturne (explicit gothic personas only!)
+  if (/gothic|vampire|crimson|nocturne|nocturnal|dark_diva/.test(hay)) {
     return { ...CANONICAL_MAKEUP_PRESETS.gothic_diva };
   }
 
@@ -395,25 +400,26 @@ function createProceduralMakeupTexture(
   }
 
   // 3. Anime Eyeshadow on Upper Eyelids
+  // (Safely positioned at eyelid crease y ≈ 0.470, strictly below eyebrow zone y ≈ 0.42..0.45 so eyebrows NEVER get stained!)
   const shadowIntensity = makeup.eyeshadowIntensity ?? 0.0;
-  if (shadowIntensity > 0.05 && makeup.eyeshadowColorHex) {
+  if (shadowIntensity > 0.08 && makeup.eyeshadowColorHex) {
     const shadowHex = makeup.eyeshadowColorHex;
-    const shadowY = 0.442 * h;
-    const shadowRx = 0.046 * w;
-    const shadowRy = 0.024 * h;
+    const shadowY = 0.472 * h;
+    const shadowRx = 0.038 * w;
+    const shadowRy = 0.010 * h;
 
     const lidPositions = [
-      { x: 0.632 * w, y: shadowY },
-      { x: 0.368 * w, y: shadowY },
+      { x: 0.630 * w, y: shadowY },
+      { x: 0.370 * w, y: shadowY },
     ];
 
     for (const lp of lidPositions) {
       ctx.save();
       ctx.beginPath();
       ctx.ellipse(lp.x, lp.y, shadowRx, shadowRy, 0, 0, Math.PI * 2);
-      const grad = ctx.createRadialGradient(lp.x, lp.y, 0, lp.x, lp.y, Math.max(shadowRx, shadowRy));
-      grad.addColorStop(0, hexToRgba(shadowHex, shadowIntensity * 0.58));
-      grad.addColorStop(0.65, hexToRgba(shadowHex, shadowIntensity * 0.22));
+      const grad = ctx.createRadialGradient(lp.x, lp.y, 0, lp.x, lp.y, shadowRx);
+      grad.addColorStop(0, hexToRgba(shadowHex, Math.min(0.25, shadowIntensity * 0.32)));
+      grad.addColorStop(0.70, hexToRgba(shadowHex, Math.min(0.10, shadowIntensity * 0.14)));
       grad.addColorStop(1, hexToRgba(shadowHex, 0));
       ctx.fillStyle = grad;
       ctx.fill();
@@ -500,7 +506,16 @@ export function applyMakeupToVrm(params: {
   if (!vrm) return;
 
   // Resolve active makeup: use slot's makeup if specified, or auto-generate character's signature makeup!
-  const effectiveMakeup = makeup || getDefaultMakeupForCharacter(persona);
+  let effectiveMakeup = makeup || getDefaultMakeupForCharacter(persona);
+
+  // Auto-sanitizer for Hatsune Miku: migrate legacy slots from gothic_diva to natural_idol
+  // so her signature clean anime eyes, soft tsundere blush, and crisp native eyelashes are restored!
+  if (
+    (persona.id === 'persona-miku' || /miku\b/i.test(persona.name)) &&
+    effectiveMakeup.styleId === 'gothic_diva'
+  ) {
+    effectiveMakeup = { ...CANONICAL_MAKEUP_PRESETS.natural_idol };
+  }
 
   avatarRoot.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh)) return;
@@ -551,7 +566,7 @@ export function applyMakeupToVrm(params: {
         }
       }
 
-      // 2. Eyeline & Eyelash Materials: Enrich with dramatic jet-black or stylized gothic eyeliner
+      // 2. Eyeline & Eyelash Materials: Preserve native anti-aliased textures; only tint if dramatic style requested
       if (isEyelineOrLashMaterial(mat.name)) {
         let snap = origEyelineMap.get(mat);
         const anyM = mat as unknown as {
@@ -572,14 +587,35 @@ export function applyMakeupToVrm(params: {
           origEyelineMap.set(mat, snap);
         }
 
-        const linerColor = effectiveMakeup.eyelinerColorHex || '#08080f';
-        const c = new THREE.Color(linerColor);
-        if (anyM.color) anyM.color.copy(c);
-        if (anyM.uniforms?.litFactor?.value) anyM.uniforms.litFactor.value.copy(c);
-        const shade = c.clone().multiplyScalar(0.70);
-        if (anyM.shadeColorFactor) anyM.shadeColorFactor.copy(shade);
-        if (anyM.uniforms?.shadeColorFactor?.value) anyM.uniforms.shadeColorFactor.value.copy(shade);
-        anyM.needsUpdate = true;
+        const isNaturalOrNone =
+          effectiveMakeup.eyelinerStyle === 'none' ||
+          effectiveMakeup.styleId === 'natural_idol' ||
+          !effectiveMakeup.eyelinerColorHex;
+
+        if (isNaturalOrNone) {
+          // Restore 100% native VRM eyelash / eyeline coloring & anti-aliasing
+          if (anyM.color && snap.colorHex) anyM.color.set(snap.colorHex);
+          if (anyM.uniforms?.litFactor?.value && snap.colorHex) {
+            anyM.uniforms.litFactor.value.set(snap.colorHex);
+          }
+          if (anyM.shadeColorFactor && snap.shadeColorHex) {
+            anyM.shadeColorFactor.set(snap.shadeColorHex);
+          }
+          if (anyM.uniforms?.shadeColorFactor?.value && snap.shadeColorHex) {
+            anyM.uniforms.shadeColorFactor.value.set(snap.shadeColorHex);
+          }
+          anyM.needsUpdate = true;
+        } else {
+          // Stylized eyeliner (e.g. dramatic gothic or cyber sharp)
+          const linerColor = effectiveMakeup.eyelinerColorHex || '#1f1b26';
+          const c = new THREE.Color(linerColor);
+          if (anyM.color) anyM.color.copy(c);
+          if (anyM.uniforms?.litFactor?.value) anyM.uniforms.litFactor.value.copy(c);
+          const shade = c.clone().multiplyScalar(0.70);
+          if (anyM.shadeColorFactor) anyM.shadeColorFactor.copy(shade);
+          if (anyM.uniforms?.shadeColorFactor?.value) anyM.uniforms.shadeColorFactor.value.copy(shade);
+          anyM.needsUpdate = true;
+        }
       }
     }
   });

@@ -465,7 +465,7 @@ export function createSeedPersonas(): Persona[] {
           modelVaultId: null,
           meshVisibility: {},
           materialMods: {},
-          makeup: CANONICAL_MAKEUP_PRESETS.gothic_diva,
+          makeup: CANONICAL_MAKEUP_PRESETS.natural_idol,
           createdAt: now,
         },
         {

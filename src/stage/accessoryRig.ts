@@ -183,9 +183,9 @@ function buildAccessoryGroup(
 
     // Sleek anime cyber visor fitted flush across the brow/forehead (zero floating forward gap):
     const visorGeo = new THREE.CylinderGeometry(
-      0.074,
-      0.072,
-      0.022,
+      0.068,
+      0.066,
+      0.020,
       28,
       1,
       true,
@@ -193,17 +193,17 @@ function buildAccessoryGroup(
       Math.PI * 0.64
     );
     const visor = new THREE.Mesh(visorGeo, glassMat);
-    visor.position.set(0, 0.036, 0.002 * fwdSign);
+    visor.position.set(0, 0.036, -0.010 * fwdSign);
     if (fwdSign < 0) {
       visor.rotation.y = Math.PI;
     }
     group.add(visor);
 
     const browBar = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.075, 0.075, 0.004, 28, 1, true, -Math.PI * 0.33, Math.PI * 0.66),
+      new THREE.CylinderGeometry(0.069, 0.069, 0.0035, 28, 1, true, -Math.PI * 0.33, Math.PI * 0.66),
       frameMat
     );
-    browBar.position.set(0, 0.047, 0.002 * fwdSign);
+    browBar.position.set(0, 0.046, -0.010 * fwdSign);
     if (fwdSign < 0) {
       browBar.rotation.y = Math.PI;
     }
@@ -212,7 +212,7 @@ function buildAccessoryGroup(
     // Sleek side temples hugging the skull back toward ears
     for (const side of [-1, 1]) {
       const temple = new THREE.Mesh(new THREE.BoxGeometry(0.003, 0.005, 0.055), frameMat);
-      temple.position.set(side * 0.072, 0.044, -0.022 * fwdSign);
+      temple.position.set(side * 0.066, 0.044, -0.030 * fwdSign);
       group.add(temple);
     }
   } else if (id === 'choker') {

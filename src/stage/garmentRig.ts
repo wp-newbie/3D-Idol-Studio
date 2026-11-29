@@ -2645,26 +2645,33 @@ function addExposedSkinUnderlay(params: {
 
   // 2. REAL Sculpted SkinnedMesh Human Arms (cloned from VRM arm topology when VRoid deleted Body_SKIN under sweater!)
   //    Falls back to smooth tapered elliptical bone-tracked arms ONLY if the model has no clonable arm mesh.
-  if (armMode !== 'none') {
+  const effectiveArmMode =
+    armMode !== 'none'
+      ? armMode
+      : culling.hasCulledArms || !cov.hasUpperArmSkin || culling.isPreCulled
+      ? 'full'
+      : 'none';
+
+  if (effectiveArmMode !== 'none') {
     const needsUpper =
-      (armMode === 'full' ||
-        armMode === 'upper_only' ||
-        armMode === 'below_cap' ||
-        armMode === 'below_short_sleeve') &&
+      (effectiveArmMode === 'full' ||
+        effectiveArmMode === 'upper_only' ||
+        effectiveArmMode === 'below_cap' ||
+        effectiveArmMode === 'below_short_sleeve') &&
       (!cov.hasUpperArmSkin || culling.hasCulledArms || culling.isPreCulled);
     const needsForearm =
-      (armMode === 'full' ||
-        armMode === 'forearms_only' ||
-        armMode === 'below_cap' ||
-        armMode === 'below_short_sleeve') &&
+      (effectiveArmMode === 'full' ||
+        effectiveArmMode === 'forearms_only' ||
+        effectiveArmMode === 'below_cap' ||
+        effectiveArmMode === 'below_short_sleeve') &&
       (!cov.hasForearmSkin || culling.hasCulledArms || culling.isPreCulled);
 
     let clonedArmTris = 0;
     if (needsUpper || needsForearm) {
       const skinArmZone: SkinnedGarmentZone =
-        armMode === 'upper_only'
+        effectiveArmMode === 'upper_only'
           ? 'skin_arms_upper'
-          : armMode === 'below_short_sleeve' || armMode === 'forearms_only'
+          : effectiveArmMode === 'below_short_sleeve' || effectiveArmMode === 'forearms_only'
           ? 'skin_arms_below_short'
           : 'skin_arms_full';
       clonedArmTris = buildBodyClonedSkinnedGarment({
@@ -2990,8 +2997,8 @@ export function syncShowerCensorsToVrm(params: {
     roughness: 0.70,
     metalness: 0.04,
     transparent: true,
-    opacity: 0.78,
-    depthWrite: true,
+    opacity: 0.35,
+    depthWrite: false,
   });
 
   // 2. Soft translucent iridescent suds micro-bubble layer
@@ -3002,8 +3009,8 @@ export function syncShowerCensorsToVrm(params: {
     roughness: 0.22,
     metalness: 0.18,
     transparent: true,
-    opacity: 0.60,
-    depthWrite: true,
+    opacity: 0.28,
+    depthWrite: false,
   });
 
   const wChest = Math.max(0.10, metrics.chestHalfW * 1.05);
@@ -3018,45 +3025,45 @@ export function syncShowerCensorsToVrm(params: {
   chestGroup.frustumCulled = false;
 
   // Center bust lather pad (anatomically contoured, hugs the cleavage smoothly)
-  const centerPuff = new THREE.Mesh(new THREE.SphereGeometry(0.034, 14, 12), coreFoamMat);
+  const centerPuff = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 10), coreFoamMat);
   centerPuff.position.set(0, 0, zChestFront);
-  centerPuff.scale.set(1.15, 0.88, 0.50);
+  centerPuff.scale.set(1.05, 0.82, 0.40);
   chestGroup.add(centerPuff);
 
   // Left & right bust lather puffs with lateral rib wrap
   for (const side of [-1, 1]) {
-    const bustPuff = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 12), coreFoamMat);
+    const bustPuff = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 10), coreFoamMat);
     bustPuff.position.set(side * wChest * 0.36, 0, zChestFront * 0.94);
-    bustPuff.scale.set(1.08, 0.86, 0.48);
+    bustPuff.scale.set(1.02, 0.80, 0.38);
 
     // Lateral wrap around the ribs/underarm so side profile is 100% covered!
-    const sideWrap = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 10), coreFoamMat);
+    const sideWrap = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), coreFoamMat);
     sideWrap.position.set(side * wChest * 0.60, -0.010, zChestFront * 0.48);
-    sideWrap.scale.set(0.92, 0.84, 0.46);
+    sideWrap.scale.set(0.90, 0.78, 0.36);
 
     // Sparkling suds bubbles
-    const dab1 = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), bubbleMat);
-    dab1.position.set(side * wChest * 0.32, 0.028, zChestFront * 1.02);
+    const dab1 = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 8), bubbleMat);
+    dab1.position.set(side * wChest * 0.32, 0.024, zChestFront * 1.02);
 
-    const dab2 = new THREE.Mesh(new THREE.SphereGeometry(0.010, 8, 8), bubbleMat);
-    dab2.position.set(side * wChest * 0.52, -0.024, zChestFront * 0.82);
+    const dab2 = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 8), bubbleMat);
+    dab2.position.set(side * wChest * 0.52, -0.020, zChestFront * 0.82);
 
     chestGroup.add(bustPuff, sideWrap, dab1, dab2);
   }
 
   // Upper collarbone suds rim & lower sternum suds rim
-  const upperCollarPuff = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 10), coreFoamMat);
-  upperCollarPuff.position.set(0, 0.032, zChestFront * 0.80);
-  upperCollarPuff.scale.set(1.08, 0.78, 0.46);
+  const upperCollarPuff = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 8), coreFoamMat);
+  upperCollarPuff.position.set(0, 0.028, zChestFront * 0.80);
+  upperCollarPuff.scale.set(1.04, 0.76, 0.40);
 
-  const lowerSternumPuff = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 10), coreFoamMat);
-  lowerSternumPuff.position.set(0, -0.032, zChestFront * 0.80);
-  lowerSternumPuff.scale.set(1.08, 0.78, 0.46);
+  const lowerSternumPuff = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), coreFoamMat);
+  lowerSternumPuff.position.set(0, -0.028, zChestFront * 0.80);
+  lowerSternumPuff.scale.set(1.04, 0.76, 0.40);
 
   // Surface bubble clusters
-  for (let i = 0; i < 5; i++) {
-    const bub = new THREE.Mesh(new THREE.SphereGeometry(0.009 + (i % 3) * 0.003, 8, 8), bubbleMat);
-    bub.position.set(-0.036 + i * 0.018, 0.006 + (i % 2) * 0.018, zChestFront * 1.02);
+  for (let i = 0; i < 4; i++) {
+    const bub = new THREE.Mesh(new THREE.SphereGeometry(0.006 + (i % 2) * 0.002, 8, 8), bubbleMat);
+    bub.position.set(-0.028 + i * 0.018, 0.006 + (i % 2) * 0.014, zChestFront * 1.02);
     chestGroup.add(bub);
   }
 
@@ -3076,48 +3083,48 @@ export function syncShowerCensorsToVrm(params: {
   const zHipsBack = -dHips * 0.38 * fwdSign;
 
   // Front central pelvic lather pad
-  const frontPelvis = new THREE.Mesh(new THREE.SphereGeometry(0.038, 14, 12), coreFoamMat);
+  const frontPelvis = new THREE.Mesh(new THREE.SphereGeometry(0.020, 12, 10), coreFoamMat);
   frontPelvis.position.set(0, -0.008, zHipsFront);
-  frontPelvis.scale.set(1.15, 0.90, 0.52);
+  frontPelvis.scale.set(1.05, 0.82, 0.40);
   hipsGroup.add(frontPelvis);
 
   // Left & right groin, outer hip, and glute wraps
   for (const side of [-1, 1]) {
-    const groinPuff = new THREE.Mesh(new THREE.SphereGeometry(0.034, 14, 12), coreFoamMat);
+    const groinPuff = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 10), coreFoamMat);
     groinPuff.position.set(side * wHips * 0.38, -0.012, zHipsFront * 0.86);
-    groinPuff.scale.set(1.08, 0.88, 0.50);
+    groinPuff.scale.set(1.02, 0.80, 0.38);
 
-    const outerHipWrap = new THREE.Mesh(new THREE.SphereGeometry(0.030, 12, 10), coreFoamMat);
+    const outerHipWrap = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 8), coreFoamMat);
     outerHipWrap.position.set(side * wHips * 0.62, -0.006, 0);
-    outerHipWrap.scale.set(0.92, 0.86, 0.48);
+    outerHipWrap.scale.set(0.90, 0.78, 0.36);
 
-    const glutePuff = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 12), coreFoamMat);
+    const glutePuff = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 10), coreFoamMat);
     glutePuff.position.set(side * wHips * 0.36, -0.012, zHipsBack * 0.88);
-    glutePuff.scale.set(1.10, 0.90, 0.52);
+    glutePuff.scale.set(1.05, 0.82, 0.40);
 
-    const hipDab1 = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8), bubbleMat);
-    hipDab1.position.set(side * wHips * 0.38, 0.026, zHipsFront * 0.92);
+    const hipDab1 = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 8), bubbleMat);
+    hipDab1.position.set(side * wHips * 0.38, 0.022, zHipsFront * 0.92);
 
-    const hipDab2 = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 8), bubbleMat);
-    hipDab2.position.set(side * wHips * 0.56, -0.028, zHipsFront * 0.62);
+    const hipDab2 = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 8), bubbleMat);
+    hipDab2.position.set(side * wHips * 0.56, -0.022, zHipsFront * 0.62);
 
     hipsGroup.add(groinPuff, outerHipWrap, glutePuff, hipDab1, hipDab2);
   }
 
   // Under-pelvic perineal / thigh gap seal
-  const bottomSealPuff = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 10), coreFoamMat);
-  bottomSealPuff.position.set(0, -0.052, 0);
-  bottomSealPuff.scale.set(0.95, 0.75, 1.05);
+  const bottomSealPuff = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), coreFoamMat);
+  bottomSealPuff.position.set(0, -0.042, 0);
+  bottomSealPuff.scale.set(0.90, 0.70, 0.95);
 
   // Waistband top foam ring
-  const waistTopPuff = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 10), coreFoamMat);
-  waistTopPuff.position.set(0, 0.036, zHipsFront * 0.72);
-  waistTopPuff.scale.set(1.08, 0.78, 0.48);
+  const waistTopPuff = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), coreFoamMat);
+  waistTopPuff.position.set(0, 0.030, zHipsFront * 0.72);
+  waistTopPuff.scale.set(1.02, 0.76, 0.40);
 
   // Surface bubbles
-  for (let i = 0; i < 6; i++) {
-    const bub = new THREE.Mesh(new THREE.SphereGeometry(0.009 + (i % 3) * 0.003, 8, 8), bubbleMat);
-    bub.position.set(-0.048 + i * 0.019, 0.006 + (i % 2) * 0.020, zHipsFront * 0.98);
+  for (let i = 0; i < 4; i++) {
+    const bub = new THREE.Mesh(new THREE.SphereGeometry(0.006 + (i % 2) * 0.002, 8, 8), bubbleMat);
+    bub.position.set(-0.036 + i * 0.018, 0.006 + (i % 2) * 0.016, zHipsFront * 0.98);
     hipsGroup.add(bub);
   }
 

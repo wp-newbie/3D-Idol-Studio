@@ -2631,9 +2631,24 @@ export const StageViewport: React.FC<StageViewportProps> = ({
         });
       }
     } else {
-      // Clear shower foam censors and shower underlays when not in the shower
+      // Clear shower foam censors when not in the shower
       clearShowerCensors(avatarRoot);
-      clearShowerSkinUnderlay(avatarRoot);
+      const culling = currentVrmRef.current
+        ? inspectVrmBodySkinCulling(currentVrmRef.current, avatarRoot)
+        : null;
+      if (
+        !culling?.isPreCulled &&
+        !culling?.hasCulledArms &&
+        !culling?.hasCulledTorso &&
+        !culling?.hasCulledThighs
+      ) {
+        clearShowerSkinUnderlay(avatarRoot);
+      } else if (currentVrmRef.current) {
+        ensureWatertightBodySkinUnderlay({
+          vrm: currentVrmRef.current,
+          avatarRoot,
+        });
+      }
 
       syncProceduralGarmentToVrm({
         vrm: currentVrmRef.current,
